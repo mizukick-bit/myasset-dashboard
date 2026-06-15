@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import NavBar from "@/components/NavBar";
@@ -32,6 +33,8 @@ export default async function DashboardPage() {
 
   // カテゴリ別集計
   const byCat = new Map<Category, { value: number; cost: number }>();
+  // カテゴリ別の銘柄一覧（ドリルダウン表示用）
+  const assetsByCat = new Map<Category, Asset[]>();
   for (const a of list) {
     const v = assetValue(a);
     const c = assetCost(a);
@@ -39,6 +42,10 @@ export default async function DashboardPage() {
     cur.value += v;
     cur.cost += c;
     byCat.set(a.category, cur);
+
+    const arr = assetsByCat.get(a.category) ?? [];
+    arr.push(a);
+    assetsByCat.set(a.category, arr);
   }
 
   const totalValue = [...byCat.values()].reduce((s, x) => s + x.value, 0);
@@ -94,12 +101,13 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* カテゴリ別明細 */}
-        <div className="bg-white rounded-xl shadow overflow-hidden">
-          <table className="w-full text-sm">
+        {/* カテゴリ別明細（銘柄までドリルダウン表示） */}
+        <div className="bg-white rounded-xl shadow overflow-x-auto">
+          <table className="w-full text-sm min-w-[640px]">
             <thead className="bg-accent text-white">
               <tr>
-                <th className="text-left px-4 py-2 font-medium">商品</th>
+                <th className="text-left px-4 py-2 font-medium">商品・銘柄</th>
+                <th className="text-right px-4 py-2 font-medium">数量</th>
                 <th className="text-right px-4 py-2 font-medium">評価額</th>
                 <th className="text-right px-4 py-2 font-medium">評価損益</th>
                 <th className="text-right px-4 py-2 font-medium">損益率</th>
@@ -110,36 +118,69 @@ export default async function DashboardPage() {
                 const row = byCat.get(c)!;
                 const gain = c === "cash" ? 0 : row.value - row.cost;
                 const rate = c === "cash" || row.cost === 0 ? null : (gain / row.cost) * 100;
+                const items = assetsByCat.get(c) ?? [];
                 return (
-                  <tr key={c} className="border-t">
-                    <td className="px-4 py-3">
-                      <span
-                        className="inline-block w-2 h-4 rounded-sm mr-2 align-middle"
-                        style={{ background: CATEGORY_COLORS[c] }}
-                      />
-                      {CATEGORY_LABELS[c]}
-                    </td>
-                    <td className="px-4 py-3 text-right">{yen(row.value)}</td>
-                    <td className={`px-4 py-3 text-right ${gainColor(gain)}`}>
-                      {c === "cash" ? "--" : signedYen(gain)}
-                    </td>
-                    <td className={`px-4 py-3 text-right ${gainColor(gain)}`}>
-                      {percent(rate)}
-                    </td>
-                  </tr>
+                  <Fragment key={c}>
+                    {/* カテゴリ集計行 */}
+                    <tr className="border-t bg-gray-50 font-semibold">
+                      <td className="px-4 py-2.5">
+                        <span
+                          className="inline-block w-2 h-4 rounded-sm mr-2 align-middle"
+                          style={{ background: CATEGORY_COLORS[c] }}
+                        />
+                        {CATEGORY_LABELS[c]}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-gray-400">{items.length}件</td>
+                      <td className="px-4 py-2.5 text-right">{yen(row.value)}</td>
+                      <td className={`px-4 py-2.5 text-right ${gainColor(gain)}`}>
+                        {c === "cash" ? "--" : signedYen(gain)}
+                      </td>
+                      <td className={`px-4 py-2.5 text-right ${gainColor(gain)}`}>
+                        {percent(rate)}
+                      </td>
+                    </tr>
+                    {/* 銘柄明細行 */}
+                    {items.map((a) => {
+                      const v = assetValue(a);
+                      const cost = assetCost(a);
+                      const g = c === "cash" ? 0 : v - cost;
+                      const r = c === "cash" || cost === 0 ? null : (g / cost) * 100;
+                      return (
+                        <tr key={a.id} className="border-t border-gray-100">
+                          <td className="px-4 py-2 pl-10 text-gray-700">
+                            {a.name}
+                            {a.symbol && (
+                              <span className="text-gray-400 ml-1">({a.symbol})</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2 text-right text-gray-600">
+                            {c === "cash" ? "--" : a.quantity}
+                          </td>
+                          <td className="px-4 py-2 text-right">{yen(v)}</td>
+                          <td className={`px-4 py-2 text-right ${gainColor(g)}`}>
+                            {c === "cash" ? "--" : signedYen(g)}
+                          </td>
+                          <td className={`px-4 py-2 text-right ${gainColor(g)}`}>
+                            {percent(r)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </Fragment>
                 );
               })}
               {list.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
                     まだ資産がありません。「資産管理」から登録してください。
                   </td>
                 </tr>
               )}
             </tbody>
             <tfoot>
-              <tr className="border-t bg-gray-50 font-semibold">
+              <tr className="border-t-2 border-gray-300 bg-gray-100 font-bold">
                 <td className="px-4 py-3">合計</td>
+                <td className="px-4 py-3"></td>
                 <td className="px-4 py-3 text-right">{yen(totalValue)}</td>
                 <td className={`px-4 py-3 text-right ${gainColor(totalGain)}`}>
                   {signedYen(totalGain)}
