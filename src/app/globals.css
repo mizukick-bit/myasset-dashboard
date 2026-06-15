@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #f4f6f9;
+  color: #1a1a1a;
+  font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, -apple-system,
+    sans-serif;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
