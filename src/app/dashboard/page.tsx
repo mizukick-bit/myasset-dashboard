@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import NavBar from "@/components/NavBar";
 import AllocationChart, { Slice } from "@/components/AllocationChart";
+import RefreshPricesButton from "@/components/RefreshPricesButton";
 import {
   Asset,
   Category,
@@ -60,7 +61,10 @@ export default async function DashboardPage() {
     <>
       <NavBar email={user.email ?? undefined} />
       <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        <h1 className="text-xl font-bold">資産残高</h1>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h1 className="text-xl font-bold">資産残高</h1>
+          <RefreshPricesButton />
+        </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           {/* サマリー */}

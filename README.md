@@ -85,9 +85,17 @@ curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sna
 
 ---
 
+## 仮想通貨の価格自動取得（CoinGecko）
+
+- 仮想通貨カテゴリの資産は、`symbol` に CoinGecko ID（例: `bitcoin`, `ethereum`, `solana`）または主要ティッカー（`BTC`, `ETH` 等）を入れておくと、現在価格(JPY)を自動取得できます。
+- ダッシュボードの「価格を更新（仮想通貨）」ボタンで即時更新（`POST /api/prices/refresh`）。
+- 毎日自動更新（`GET /api/cron/prices`、Vercel Cron）。
+- APIキーは任意。`COINGECKO_API_KEY`（Demoキー）を設定するとレート制限が安定します。未設定でも動作します。
+- 株式・投資信託は引き続き手動更新です（別途の株価APIが必要）。
+
 ## 今後の拡張（設計書の Phase 4 以降）
 
-- 仮想通貨・為替の価格自動取得（CoinGecko / 為替API）→ `assets.current_price` を定期更新
+- 国内株(J-Quants)・米国株・為替の価格自動取得
 - 資産推移グラフの描画（`snapshots` を折れ線表示）
 - 実現損益（`transactions` 集計）、CSV入出力、2要素認証(TOTP)
 
